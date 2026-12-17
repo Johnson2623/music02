@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Suno 音樂指令產生器</title>
+<style>
+:root{--bg:#0f0e15;--card:#1b1925;--line:#343043;--tx:#f3f0fa;--mu:#a59db9;--ac:#ff7a45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:780px;margin:auto;padding:28px 16px 70px}
+h1{font-size:26px;margin:0}header p{color:var(--mu);margin:4px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px;color:var(--ac)}
+label{display:block;font-size:14px;color:var(--mu);margin:12px 0 5px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
+textarea{resize:vertical;min-height:90px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:30px 12px;text-align:center;cursor:pointer;color:var(--tx);margin:0}
+#drop.over,#drop:hover{border-color:var(--ac)}
+#file{display:none}audio{width:100%;margin-top:12px}
+button{background:var(--line);color:var(--tx);border:0;border-radius:9px;padding:8px 14px;font:inherit;cursor:pointer}
+#go{width:100%;background:var(--ac);color:#1a0b04;font-weight:700;padding:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+#msg{margin:12px 2px;color:var(--mu);white-space:pre-wrap}#msg.err{color:#ff8585}
+.head{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}
+.head span{font-size:14px;color:var(--mu)}
+#out{display:none}small,a{color:var(--mu)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>🎵 AI Suno 音樂指令產生器</h1><p>丟一首歌進來，AI 聽完後產生可直接貼進 Suno 的 Prompt</p></header>
+
+<div class="card"><h2>① Gemini API Key</h2>
+  <input id="key" type="password" placeholder="貼上你的 API Key" autocomplete="off">
+  <label style="display:flex;gap:8px;align-items:center"><input id="remember" type="checkbox" style="width:auto">記住在這台電腦（公用電腦請勿勾選）</label>
+  <small>免費申請：<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></small>
+  <label>模型（可自行輸入其他型號）</label>
+  <input id="model" list="models" value="gemini-flash-latest">
+  <datalist id="models"><option>gemini-flash-latest</option><option>gemini-3.8-flash</option><option>gemini-3.6-flash</option><option>gemini-3.5-flash-lite</option></datalist>
+</div>
+
+<div class="card"><h2>② 上傳音樂</h2>
+  <label id="drop" for="file">點擊選擇或拖曳 MP3 到這裡<br><small>含歌詞、純音樂都可以（也支援 WAV / M4A）</small></label>
+  <input id="file" type="file" accept=".mp3,.wav,.m4a,audio/*">
+  <audio id="player" controls hidden></audio>
+</div>
+
+<div class="card"><h2>③ 產生設定</h2>
+  <div class="grid">
+    <div><label>輸入類型</label><select id="type"><option>自動判斷</option><option>含歌詞歌曲</option><option>純音樂（無歌詞）</option></select></div>
+    <div><label>想產生</label><select id="target"><option>與輸入相同類型</option><option>含歌詞的歌曲</option><option>純音樂</option></select></div>
+    <div><label>新歌詞語言</label><select id="lang"><option>與原曲相同（純音樂則用繁體中文）</option><option>繁體中文（國語）</option><option>台語</option><option>粵語</option><option>英文</option><option>日文</option><option>韓文</option></select></div>
+    <div><label>人聲</label><select id="vocal"><option>依照原曲</option><option>男聲</option><option>女聲</option><option>男女對唱</option><option>童聲</option><option>合唱</option></select></div>
+    <div><label>與原曲相似度</label><select id="sim"><option>高度相近</option><option>保留主要風格</option><option>只取靈感</option></select></div>
+    <div><label>Suno 版本</label><select id="ver"><option value="1000">V4.5 以上（Style 1000 字元）</option><option value="200">V4 以下（Style 200 字元）</option></select></div>
+  </div>
+  <label>新歌主題或額外要求（選填）</label>
+  <textarea id="extra" placeholder="例：寫一首關於畢業的歌、加入二胡、速度慢一點"></textarea>
+</div>
+
+<button id="go">✨ 分析並產生 Prompt</button>
+<div id="msg"></div>
+
+<div id="out" class="card"><h2>④ 結果（可直接修改再複製）</h2><div id="fields"></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let file=null,url=null;
+try{const k=localStorage.getItem('gk');if(k){$('key').value=k;$('remember').checked=true}}catch{}
+function saveKey(){try{$('remember').checked?localStorage.setItem('gk',$('key').value.trim()):localStorage.removeItem('gk')}catch{}}
+$('remember').onchange=saveKey;
+function pick(f){if(!f)return;
+  if(!/\.(mp3|wav|m4a)$/i.test(f.name)){say('請選擇 MP3、WAV 或 M4A 檔案',1);return}
+  file=f;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+  $('player').src=url;$('player').hidden=false;
+  $('drop').textContent='🎧 '+f.name+'（'+(f.size/1048576).toFixed(1)+' MB）點此更換';say('')}
+$('file').onchange=e=>pick(e.target.files[0]);
+const d=$('drop');
+d.ondragover=e=>{e.preventDefault();d.classList.add('over')};
+d.ondragleave=()=>d.classList.remove('over');
+d.ondrop=e=>{e.preventDefault();d.classList.remove('over');pick(e.dataTransfer.files[0])};
+function say(t,err){$('msg').textContent=t;$('msg').className=err?'err':''}
+
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>no(Error('無法讀取檔案'));r.readAsDataURL(blob)});
+async function prepare(f){
+  if(f.size<=13*1048576){const m={mp3:'audio/mp3',wav:'audio/wav',m4a:'audio/mp4'}[f.name.split('.').pop().toLowerCase()];return{mimeType:m,data:await b64(f)}}
+  say('檔案較大，壓縮中…');
+  const ac=new AudioContext();let buf;
+  try{buf=await ac.decodeAudioData(await f.arrayBuffer())}catch{throw Error('無法解碼這個音檔，請換一個檔案試試')}finally{ac.close()}
+  const sr=16000,secs=Math.min(buf.duration,390),n=Math.floor(secs*sr);
+  const oc=new OfflineAudioContext(1,n,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();
+  const x=(await oc.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+n*2));
+  const w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,x[i]))*32767,true);
+  return{mimeType:'audio/wav',data:await b64(new Blob([v]))}
+}
+function buildPrompt(){const lim=$('ver').value;return `你是專業音樂製作人與 Suno AI 提示詞專家。請仔細聆聽附上的音訊，分析後產生 Suno Custom Mode 用的內容。
+使用者設定：
+- 輸入類型：${$('type').value}
+- 想產生：${$('target').value}
+- 新歌詞語言：${$('lang').value}
+- 人聲：${$('vocal').value}
+- 與原曲相似度：${$('sim').value}
+- 額外要求：${$('extra').value.trim()||'無'}
+規則：
+1. style：英文、逗號分隔的標籤，順序為 曲風與年代、情緒、樂器、人聲特徵、BPM 與調性、製作質感。嚴格少於 ${lim} 字元。不可出現歌手、樂團或歌名，改用聲音特徵描述。純音樂要含 instrumental, no vocals。
+2. exclude：英文、逗號分隔，列出應避免的元素。
+3. lyrics：若產生歌曲，依原曲的歌詞風格（用詞、意象、押韻、句長、敘事視角、段落結構）寫全新原創歌詞，不得抄錄或改寫原歌詞的句子，使用 [Intro] [Verse 1] [Pre-Chorus] [Chorus] [Bridge] [Outro] 等標籤，少於 3000 字元。若產生純音樂，只輸出 [Instrumental] 與依原曲編排的英文段落標籤。
+4. analysis：繁體中文，條列曲風、BPM（估計）、調性（估計）、情緒、樂器、人聲、段落結構、歌詞風格（無歌詞則註明）。聽不準的項目標示「約」或「不確定」，不要編造。
+5. title：符合語言設定的新歌名。
+6. description：繁體中文一段，供 Suno Simple Mode 使用，少於 450 字元。`}
+const FIELDS=[['analysis','🔍 音樂分析',9],['title','🏷️ 歌名 Title',1],['style','🎛️ 曲風指令 Style of Music',5],['exclude','🚫 排除 Exclude Styles',2],['lyrics','📝 歌詞 Lyrics',18],['description','💬 簡易模式 Simple Mode',5]];
+function show(r){const box=$('fields');box.replaceChildren();
+  for(const[k,name,rows]of FIELDS){
+    const h=document.createElement('div');h.className='head';
+    const s=document.createElement('span'),b=document.createElement('button');
+    const t=document.createElement(rows==1?'input':'textarea');if(rows>1)t.rows=rows;
+    t.value=r[k]||'';t.id='r-'+k;
+    const up=()=>s.textContent=name+'　'+t.value.length+(k=='style'?' / '+$('ver').value:'')+' 字元';
+    t.oninput=up;up();b.textContent='複製';
+    b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}b.textContent='已複製 ✓';setTimeout(()=>b.textContent='複製',1500)};
+    h.append(s,b);box.append(h,t)}
+  $('out').style.display='block';$('out').scrollIntoView({behavior:'smooth'})}
+function explain(code,m){
+  if(code==429)return'已達 API 使用額度，請稍等一下再試，或換成 gemini-3.5-flash-lite。';
+  if(code==404)return'找不到這個模型，請在①換一個模型。\n'+m;
+  if(code==401||code==403||/api key/i.test(m))return'API Key 無效或沒有權限，請檢查後再試。\n'+m;
+  if(code==503)return'Google 伺服器忙碌中，請稍後再試。';
+  return'發生錯誤（'+code+'）：'+m}
+$('go').onclick=async()=>{
+  const key=$('key').value.trim();
+  if(!key)return say('請先填入 Gemini API Key',1);
+  if(!file)return say('請先上傳音樂檔案',1);
+  saveKey();$('go').disabled=true;
+  try{
+    const audio=await prepare(file);say('AI 正在聽你的音樂…通常需要一點時間，請勿關閉頁面');
+    const props=Object.fromEntries(FIELDS.map(f=>[f[0],{type:'STRING'}]));
+    let res;
+    try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent($('model').value.trim())+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:[{parts:[{inlineData:audio},{text:buildPrompt()}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:props,required:Object.keys(props)}}})})}
+    catch{throw Error('無法連線到 Google，請檢查網路。')}
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok)throw Error(explain(res.status,j.error?.message||''));
+    const c=j.candidates?.[0],text=c?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');
+    if(!text)throw Error('AI 沒有回傳內容（'+(j.promptFeedback?.blockReason||c?.finishReason||'未知原因')+'），請換一首或再試一次。');
+    let r;try{r=JSON.parse(text)}catch{throw Error('AI 回傳的格式不完整，請再按一次。')}
+    show(r);say('完成！')
+  }catch(e){say(e.message,1)}finally{$('go').disabled=false}
+};
+</script>
+</body>
+</html>
