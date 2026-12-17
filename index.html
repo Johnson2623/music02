@@ -55,6 +55,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div><label>新歌詞語言</label><select id="lang"><option>與原曲相同（純音樂則用繁體中文）</option><option>繁體中文（國語）</option><option>台語</option><option>客語</option><option>粵語</option><option>英文</option><option>日文</option><option>韓文</option><option>西班牙文</option><option>中英混合</option></select></div>
     <div><label>人聲</label><select id="vocal"><option>依照原曲</option><option>男聲</option><option>女聲</option><option>男女對唱</option><option>童聲</option><option>合唱團</option><option>氣音／耳語</option><option>高亢強力唱腔（Belting）</option><option>沙啞煙嗓</option><option>Auto-Tune／電子人聲</option></select></div>
     <div><label>與原曲相似度</label><select id="sim"><option>幾乎一致（曲風、速度、編曲、結構）</option><option>高度相近</option><option>保留主要風格</option><option>只取靈感</option><option>保留節奏律動，換曲風</option><option>保留樂器編制，換情緒</option><option>保留情緒氛圍，換樂器</option><option>保留歌曲結構，換曲風</option><option>保留歌詞風格，換音樂</option><option>大膽混搭實驗</option></select></div>
+    <div><label>曲風 Genre</label><select id="genre"><option>依照原曲</option><option>流行 Pop</option><option>搖滾 Rock</option><option>嘻哈 Hip-Hop</option><option>R&B／Soul</option><option>電子 EDM</option><option>Lo-Fi</option><option>爵士 Jazz</option><option>民謠 Folk</option><option>國風 Chinese Traditional Fusion</option></select></div>
+    <div><label>情緒 Mood</label><select id="mood"><option>依照原曲</option><option>歡樂明亮</option><option>溫暖療癒</option><option>浪漫甜蜜</option><option>悲傷憂鬱</option><option>懷舊復古</option><option>熱血激昂</option><option>史詩壯闊</option><option>夢幻空靈</option><option>黑暗神秘</option></select></div>
+    <div><label>速度 Tempo</label><select id="tempo"><option>依照原曲</option><option>極慢（約 50–60 BPM）</option><option>慢板（約 60–75 BPM）</option><option>中慢（約 75–90 BPM）</option><option>中板（約 90–105 BPM）</option><option>中快（約 105–120 BPM）</option><option>快板（約 120–135 BPM）</option><option>很快（約 135–150 BPM）</option><option>極快（約 150–180 BPM）</option><option>速度漸進變化</option></select></div>
+    <div><label>主要樂器 Instruments</label><select id="inst"><option>依照原曲</option><option>鋼琴</option><option>木吉他</option><option>電吉他</option><option>弦樂團</option><option>合成器</option><option>808 與電子鼓</option><option>薩克斯風／銅管</option><option>國樂（二胡、古箏、笛子）</option><option>完整樂團</option></select></div>
+    <div><label>歌曲結構 Structure</label><select id="form"><option>依照原曲</option><option>標準流行（主歌－副歌－橋段）</option><option>副歌開頭</option><option>長前奏鋪陳</option><option>含樂器 Solo</option><option>漸強堆疊至高潮</option><option>EDM Build-up 與 Drop</option><option>末段升 Key</option><option>短版（約 1 分鐘）</option><option>無縫循環 Loop</option></select></div>
     <div><label>Suno 版本</label><select id="ver"><option value="1000" data-v="V6">V6（Style 約 1000 字元）</option><option value="1000" data-v="V5.5">V5.5（Style 約 1000 字元）</option><option value="1000" data-v="V5">V5（Style 約 1000 字元）</option><option value="1000" data-v="V4.5+">V4.5+（Style 約 1000 字元）</option><option value="1000" data-v="V4.5">V4.5（Style 約 1000 字元）</option><option value="1000" data-v="V4.5-all">V4.5-all（Style 約 1000 字元）</option><option value="200" data-v="V4">V4（Style 約 200 字元）</option><option value="200" data-v="V3.5">V3.5（Style 約 200 字元）</option><option value="120" data-v="V3">V3（Style 約 120 字元）</option><option value="120" data-v="V2">V2（Style 約 120 字元）</option></select></div>
   </div>
   <label>新歌主題或額外要求（選填）</label>
@@ -106,7 +111,13 @@ function buildPrompt(){const lim=$('ver').value;return `你是專業音樂製作
 - 人聲：${$('vocal').value}
 - 與原曲相似度：${$('sim').value}
 - Suno 版本：${$('ver').selectedOptions[0].dataset.v}
+- 曲風 Genre：${$('genre').value}
+- 情緒 Mood：${$('mood').value}
+- 速度 Tempo：${$('tempo').value}
+- 主要樂器 Instruments：${$('inst').value}
+- 歌曲結構 Structure：${$('form').value}
 - 額外要求：${$('extra').value.trim()||'無'}
+若使用者在曲風、情緒、速度、樂器、結構選了「依照原曲」以外的值，該項以使用者選擇為準（優先於相似度），並反映在 style、lyrics 的段落標籤與 description。
 規則：
 1. style：英文、逗號分隔的標籤，順序為 曲風與年代、情緒、樂器、人聲特徵、BPM 與調性、製作質感。嚴格少於 ${lim} 字元。不可出現歌手、樂團或歌名，改用聲音特徵描述。純音樂要含 instrumental, no vocals。
 2. exclude：英文、逗號分隔，列出應避免的元素。
