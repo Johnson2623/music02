@@ -91,6 +91,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div><label>每句字數</label><select id="linelen"><option>由 AI 決定</option><option>跟隨原曲</option><option>約 5 字</option><option>約 7 字</option><option>約 9 字</option><option>約 11 字</option><option>長短交錯</option><option>短句為主</option></select></div>
     </div>
   </div>
+  <label class="ck"><input id="mando" type="checkbox">鎖定國語發音：Style、Exclude、Lyrics 自動加上國語設定，並檢查粵語用字</label>
   <label class="ck"><input id="pron" type="checkbox">發音優化：另外產生一份 Suno 較不易唱錯的版本（多音字、台語客語拼音輔助）</label>
   <label class="ck"><input id="perf" type="checkbox" checked>演唱標記：自動加 [Whispered]、[Harmonies]、[Male Vocal] 等標籤</label>
 </div>
@@ -143,7 +144,7 @@ function buildPrompt(){const lim=$('ver').value;return `你是專業音樂製作
 使用者設定：
 - 輸入類型：${$('type').value}
 - 想產生：${$('target').value}
-- 新歌詞語言：${$('lang').value}
+- 新歌詞語言：${mandoOn()&&$('lmode').value!='原詞聽寫校對'?'繁體中文（國語）。必須以標準國語演唱，不可使用粵語用字或粵語句法':$('lang').value}
 - 人聲：${$('vocal').value}
 - 與原曲相似度：${$('sim').value}
 - Suno 版本：${$('ver').selectedOptions[0].dataset.v}
@@ -186,7 +187,34 @@ function syncLyricUI(){
 ['target','type','lmode'].forEach(id=>$(id).addEventListener('change',syncLyricUI));syncLyricUI();
 const FIELDS=[['analysis','🔍 音樂分析',9],['title','🏷️ 歌名 Title',1],['style','🎛️ 曲風指令 Style of Music',5],['exclude','🚫 排除 Exclude Styles',2],['lyrics','📝 歌詞 Lyrics',18],['pronunciation','🗣️ 發音優化版（要用時貼這份到 Lyrics）',14],['description','💬 簡易模式 Simple Mode',5]];
 let pronFor='';
-function show(r){const box=$('fields');box.replaceChildren();
+const M_TAG='[Language: Mandarin Chinese]',M_FULL='Mandarin Chinese vocals, Taiwanese Mandopop, standard Mandarin pronunciation',M_SHORT='Mandarin Chinese vocals',M_EX=['Cantonese','Cantopop','Cantonese vocals','Hong Kong pop'];
+const mandoOn=()=>$('mando').checked&&!$('lyricCard').hidden;
+const csv=x=>(x||'').split(/\s*[,，]\s*/).filter(Boolean);
+function mandoStyle(x){const lim=+$('ver').value,pre=lim<500?M_SHORT:M_FULL,own=csv(M_FULL).map(a=>a.toLowerCase());
+  return[pre,...csv(x).filter(a=>!own.includes(a.toLowerCase())&&!/cantonese|cantopop|hong kong/i.test(a))].join(', ')}
+function applyMando(r){
+  if(!mandoOn()||!(r.lyrics||'').replace(/\[[^\]]*\]|【[^】]*】/g,'').trim())return r;
+  const tag=x=>x?M_TAG+'\n'+x.replace(/^\s*\[Language:[^\]\n]*\]\s*/i,''):x;
+  const ex=csv(r.exclude),have=ex.map(a=>a.toLowerCase());
+  return{...r,style:mandoStyle(r.style),exclude:[...ex,...M_EX.filter(a=>!have.includes(a.toLowerCase()))].join(', '),lyrics:tag(r.lyrics),pronunciation:tag(r.pronunciation)}}
+const YUE=[['點解','為什麼'],['邊度','哪裡'],['而家','現在'],['鍾意','喜歡'],['佢哋','他們'],['我哋','我們'],['你哋','你們'],['唔','不'],['佢','他'],['嘅','的'],['喺','在'],['冇','沒有'],['啲','些'],['咗','了'],['嚟','來'],['咁','這麼'],['噉','這樣'],['乜','什麼'],['嘢','東西'],['睇','看'],['諗','想'],['畀','給'],['俾','給'],['攞','拿'],['搵','找'],['瞓','睡'],['哋','們'],['嗰','那'],['係','是']];
+const yueRe=w=>w=='係'?/(?<![關干聯維])係(?!數)/g:new RegExp(w,'g');
+function yueFind(x){let rest=x;const out=[];
+  for(const[w,to]of YUE){const lines=[];
+    rest.split('\n').forEach((l,i)=>{if(yueRe(w).test(l))lines.push(i+1)});
+    if(lines.length){out.push({w,to,lines});rest=rest.replace(yueRe(w),m=>'＿'.repeat(m.length))}}
+  return out}
+function checkYue(){const box=$('yue'),t=$('r-lyrics');if(!box||!t)return;
+  box.replaceChildren();box.hidden=!mandoOn();if(box.hidden)return;
+  const f=yueFind(t.value),h=document.createElement('div');
+  h.textContent=f.length?'⚠️ 找到可能的粵語用字，請確認後再替換：':'✅ 沒有找到常見的粵語用字';box.append(h);
+  for(const{w,to,lines}of f){const d=document.createElement('div');d.className='row';d.style.alignItems='center';
+    const s=document.createElement('span'),b=document.createElement('button');
+    s.textContent='「'+w+'」→「'+to+'」　第 '+lines.join('、')+' 行';b.textContent='替換';b.className='yueFix';b.disabled=!!ctl;
+    b.onclick=()=>{if(ctl)return;undo.push({lyrics:t.value,pron:$('r-pronunciation')?.value,pronFor});$('rwUndo').disabled=false;
+      setLyrics(t.value.replace(yueRe(w),to));rwSay('已把「'+w+'」換成「'+to+'」，可按復原')};
+    d.append(s,b);box.append(d)}}
+function show(r){r=applyMando(r);const box=$('fields');box.replaceChildren();
   for(const[k,name,rows]of FIELDS){
     if(k=='pronunciation'&&!r[k]&&!$('pron').checked)continue;
     if(k=='pronunciation'&&!r[k])continue;
@@ -201,12 +229,13 @@ function show(r){const box=$('fields');box.replaceChildren();
     b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}b.textContent='已複製 ✓';setTimeout(()=>b.textContent='複製',1500)};
     h.append(s,b);box.append(h,t);
     if(k=='style'){const x=document.createElement('div');x.className='row';x.innerHTML='<button id="shrink" hidden>✂️ 自動精簡到上限內</button>';box.append(x);x.firstChild.onclick=shrink;t.id='r-style'}
+    if(k=='lyrics'){const y=document.createElement('div');y.id='yue';y.style.cssText='font-size:14px;margin-top:8px';box.append(y)}
     if(k=='pronunciation'){const x=document.createElement('div');x.id='pronStale';x.className='row';x.hidden=true;
       x.innerHTML='<span style="color:#ff8585;font-size:14px">⚠️ 歌詞已修改，這份發音版是舊的</span><button id="pronRedo">重新產生發音版</button>';box.append(x);x.lastChild.onclick=redoPron}
     up()}
   pronFor=$('r-lyrics').value;
   undo=[];$('rwUndo').disabled=true;$('rwMsg').textContent='';scanSections();
-  $('r-lyrics').addEventListener('input',()=>{scanSections();checkPron()});
+  $('r-lyrics').addEventListener('input',()=>{scanSections();checkPron();checkYue()});checkYue();
   $('ver').onchange=()=>$('r-style').dispatchEvent(new Event('input'));
   $('r-style').dispatchEvent(new Event('input'));
   $('out').style.display='block';$('out').scrollIntoView({behavior:'smooth'})}
@@ -219,7 +248,7 @@ function explain(code,m){
   return'發生錯誤（'+code+'）：'+m}
 let ctl=null;
 function lock(on){document.querySelectorAll('#go,#rwGo,#shrink,#pronRedo,#reset').forEach(b=>b.disabled=on);
-  $('rwUndo').disabled=on||!undo.length;$('cancel').hidden=!on}
+  $('rwUndo').disabled=on||!undo.length;document.querySelectorAll('.yueFix').forEach(b=>b.disabled=on);$('cancel').hidden=!on}
 async function job(fn,report){
   if(ctl)return;
   if(!$('key').value.trim())return report('請先填入 Gemini API Key',1);
@@ -263,7 +292,7 @@ function setLyrics(x){const t=$('r-lyrics');t.value=x;t.dispatchEvent(new Event(
 function rwRules(){
   const m=$('lmode').value,v=id=>$(id).value.trim();
   if(m=='原詞聽寫校對'||m=='我自己貼歌詞')return'';
-  let r='\n- 語言設定：'+v('lang');
+  let r='\n- 語言設定：'+($('mando').checked?'繁體中文（國語），不可使用粵語用字或粵語句法':v('lang'));
   if(v('theme')!='依照原曲')r+='\n- 歌詞主題：'+v('theme');
   if(v('extra'))r+='\n- 額外要求：'+v('extra');
   for(const[id,l]of[['must','整首必須出現的詞（若原本在這一段，重寫後要保留）'],['story','故事大綱'],['rhyme','押韻方式'],['diction','用詞風格'],['pov','敘事視角'],['linelen','每句字數']])
@@ -307,7 +336,10 @@ function shrink(){job(async signal=>{
   if(!x)throw Error('AI 沒有回傳新內容，請再試一次。');
   if(x.length>lim)throw Error('AI 精簡後仍有 '+x.length+' 字元，請再按一次或手動刪減。');
   if(t.value!=src)throw Error('精簡期間 Style 被修改了，請再按一次。');
-  t.value=x;t.dispatchEvent(new Event('input'));say('Style 已精簡')},say)}
+  const y=mandoOn()&&src.startsWith(M_SHORT)?mandoStyle(x):x;
+  if(y.length>lim)throw Error('加上國語設定後超過上限，請手動刪減幾個詞。');
+  t.value=y;t.dispatchEvent(new Event('input'));say('Style 已精簡')},say)}
+$('mando').onchange=checkYue;
 $('reset').onclick=()=>{
   if(!confirm('把 ③ 和 ④ 的所有選單改回預設值？（你輸入的文字不會被清除）'))return;
   document.querySelectorAll('select:not(#rwSec)').forEach(s=>s.selectedIndex=0);
@@ -317,6 +349,7 @@ $('go').onclick=()=>{
   if(!$('key').value.trim())return say('請先填入 Gemini API Key',1);
   if(!file)return say('請先上傳音樂檔案',1);
   if(!$('lyricCard').hidden&&$('lmode').value=='我自己貼歌詞'&&!$('own').value.trim())return say('請在④貼上你的歌詞，或換一種歌詞模式',1);
+  if(mandoOn()&&!/^(與原曲相同|繁體中文|中英混合)/.test($('lang').value))return say('「鎖定國語發音」和目前的新歌詞語言（'+$('lang').value+'）衝突，請把語言改成繁體中文（國語），或取消勾選。',1);
   const had=!!$('r-lyrics');
   if(had&&!confirm('重新產生會覆蓋目前的結果（包含你手動修改的內容），要繼續嗎？\n想保留的話，請按「取消」先複製出去。'))return;
   saveKey();
