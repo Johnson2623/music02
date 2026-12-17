@@ -58,6 +58,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div><label>曲風 Genre</label><select id="genre"><option>依照原曲</option><option>流行 Pop</option><option>搖滾 Rock</option><option>嘻哈 Hip-Hop</option><option>R&B／Soul</option><option>電子 EDM</option><option>Lo-Fi</option><option>爵士 Jazz</option><option>民謠 Folk</option><option>國風 Chinese Traditional Fusion</option><option>City Pop</option><option>K-Pop</option><option>金屬 Metal</option><option>古典 Classical</option><option>雷鬼 Reggae</option></select></div>
     <div><label>情緒 Mood</label><select id="mood"><option>依照原曲</option><option>歡樂明亮</option><option>溫暖療癒</option><option>浪漫甜蜜</option><option>悲傷憂鬱</option><option>懷舊復古</option><option>熱血激昂</option><option>史詩壯闊</option><option>夢幻空靈</option><option>黑暗神秘</option><option>輕鬆慵懶</option><option>俏皮可愛</option><option>勵志希望</option><option>孤獨寂寞</option><option>憤怒叛逆</option><option>緊張懸疑</option><option>性感迷人</option><option>寧靜禪意</option><option>思念不捨</option><option>狂歡派對</option></select></div>
     <div><label>Suno 版本</label><select id="ver"><option value="1000" data-v="V6">V6（Style 約 1000 字元）</option><option value="1000" data-v="V5.5">V5.5（Style 約 1000 字元）</option><option value="1000" data-v="V5">V5（Style 約 1000 字元）</option><option value="1000" data-v="V4.5+">V4.5+（Style 約 1000 字元）</option><option value="1000" data-v="V4.5">V4.5（Style 約 1000 字元）</option><option value="1000" data-v="V4.5-all">V4.5-all（Style 約 1000 字元）</option><option value="200" data-v="V4">V4（Style 約 200 字元）</option><option value="200" data-v="V3.5">V3.5（Style 約 200 字元）</option><option value="120" data-v="V3">V3（Style 約 120 字元）</option><option value="120" data-v="V2">V2（Style 約 120 字元）</option><option value="1000" data-v="不指定（最新版）">不指定（最新版）（Style 約 1000 字元）</option><option value="200" data-v="V1">V1（Style 約 200 字元）</option><option value="500" data-v="自訂精簡">自訂精簡（Style 約 500 字元）</option><option value="300" data-v="自訂短版">自訂短版（Style 約 300 字元）</option><option value="120" data-v="自訂極簡">自訂極簡（Style 約 120 字元）</option></select></div>
+    <div><label>樂器（搭配）</label><select id="inst2"><option>依照原曲</option><option>二胡 Erhu</option><option>古箏 Guzheng</option><option>琵琶 Pipa</option><option>竹笛 Dizi</option><option>揚琴 Yangqin</option><option>尺八 Shakuhachi</option><option>三味線 Shamisen</option><option>單簧管 Clarinet</option><option>小號 Trumpet</option><option>Rhodes 電鋼琴</option><option>Hammond 風琴</option><option>Slide 滑音吉他</option><option>班鳩琴 Banjo</option><option>鐵琴 Vibraphone</option><option>音樂盒 Music Box</option><option>西塔琴 Sitar</option><option>風笛 Bagpipes</option><option>拉丁打擊 Congas</option><option>太鼓 Taiko</option></select></div>
   </div>
   <details id="adv"><summary>進階設定（速度、樂器、結構、年代、音質、調性、主題、場景）</summary><div class="grid">
     <div><label>速度 Tempo</label><select id="tempo"><option>依照原曲</option><option>極慢（約 50–60 BPM）</option><option>慢板（約 60–75 BPM）</option><option>中慢（約 75–90 BPM）</option><option>中板（約 90–105 BPM）</option><option>中快（約 105–120 BPM）</option><option>快板（約 120–135 BPM）</option><option>很快（約 135–150 BPM）</option><option>極快（約 150–180 BPM）</option><option>速度漸進變化</option><option>自由速度 Rubato</option><option>Half-time 半拍感</option><option>Double-time 倍速感</option><option>Swing 搖擺律動</option><option>3/4 或 6/8 拍</option></select></div>
@@ -150,6 +151,7 @@ function buildPrompt(){const lim=$('ver').value;return `你是專業音樂製作
 - 情緒 Mood：${$('mood').value}
 - 速度 Tempo：${$('tempo').value}
 - 主要樂器 Instruments：${$('inst').value}
+- 搭配樂器（與主要樂器並用，寫入 style）：${$('inst2').value}
 - 歌曲結構 Structure：${$('form').value}
 - 年代 Era：${$('era').value}
 - 製作質感 Production：${$('prod').value}
@@ -157,7 +159,7 @@ function buildPrompt(){const lim=$('ver').value;return `你是專業音樂製作
 - 歌詞主題 Theme：${$('theme').value}
 - 使用場景 Use：${$('use').value}
 - 額外要求：${$('extra').value.trim()||'無'}
-若使用者在曲風、情緒、速度、樂器、結構或年代、製作質感、調性、歌詞主題、使用場景選了「依照原曲」「不指定」以外的值，該項以使用者選擇為準（優先於相似度），並反映在 style、lyrics 的段落標籤與 description。
+若使用者在曲風、情緒、速度、主要樂器、搭配樂器、結構或年代、製作質感、調性、歌詞主題、使用場景選了「依照原曲」「不指定」以外的值，該項以使用者選擇為準（優先於相似度），並反映在 style、lyrics 的段落標籤與 description。
 規則：
 1. style：英文、逗號分隔的標籤，順序為 曲風與年代、情緒、樂器、人聲特徵、BPM 與調性、製作質感。嚴格少於 ${lim} 字元。不可出現歌手、樂團或歌名，改用聲音特徵描述。純音樂要含 instrumental, no vocals。
 2. exclude：英文、逗號分隔，列出應避免的元素。
