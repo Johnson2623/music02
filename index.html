@@ -118,8 +118,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <label>素材文字（可直接貼上或修改）</label>
   <textarea id="srcText" style="min-height:160px" placeholder="貼上你的文章、日記、詩、歌詞草稿…"></textarea>
   <div class="head" style="margin:4px 0"><span id="srcCount">0 字</span><button id="srcClear">清空</button></div>
-  <label>素材用途</label><select id="srcMode"></select>
-  <label>版本數量（一次請 AI 產生幾個版本）</label><select id="srcVerN"><option value="1">1（單一版本）</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+  <label style="font-size:16px;font-weight:700;color:var(--ac)">你想要 AI 怎麼使用以上歌詞創作素材？</label><select id="srcMode"></select>
+  <label style="font-size:16px;font-weight:700;color:var(--ac)">版本數量（一次請 AI 產生幾個版本）</label><select id="srcVerN"><option value="1">1（單一版本）</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
   <div id="srcVerBox" hidden style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px">
     <b>🎭 一曲多版本</b>
     <div class="grid"><div><label>版本組合</label><select id="srcVerSet"><option>曲風探索</option><option>發行套組</option><option>短影音套組</option><option>多語言</option><option>遊戲配樂</option><option>自訂</option></select></div></div>
