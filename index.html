@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Suno 音樂指令產生器</title>
 <style>
-:root{--bg:#0f0e15;--card:#1b1925;--line:#343043;--tx:#f3f0fa;--mu:#f3f0fa;--ac:#ff7a45}
+:root{--bg:#0f0e15;--card:#1b1925;--line:#343043;--tx:#f3f0fa;--mu:#f3f0fa;--ac:#ff7a45;--fl:#7fd8e0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
 main{max-width:780px;margin:auto;padding:28px 16px 70px}
 h1{font-size:26px;margin:0}header p{color:var(--mu);margin:4px 0 22px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
 .card h2{font-size:16px;margin:0 0 12px;color:var(--ac)}
-label{display:block;font-size:14px;color:var(--mu);margin:12px 0 5px}
+label{display:block;font-size:14px;color:var(--fl);margin:12px 0 5px}.ck,label[for]{color:var(--tx)}
 input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
 textarea{resize:vertical;min-height:90px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
@@ -35,7 +35,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <div class="card"><h2>① Gemini API Key</h2>
   <input id="key" type="password" placeholder="貼上你的 API Key" autocomplete="off">
-  <label style="display:flex;gap:8px;align-items:center"><input id="remember" type="checkbox" style="width:auto">記住在這台電腦（公用電腦請勿勾選）</label>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="remember" type="checkbox" style="width:auto">記住在這台電腦（公用電腦請勿勾選）</label>
   <small>免費申請：<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></small>
   <label>模型（可自行輸入其他型號）</label>
   <input id="model" list="models" value="gemini-flash-latest">
@@ -118,8 +118,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <label>素材文字（可直接貼上或修改）</label>
   <textarea id="srcText" style="min-height:160px" placeholder="貼上你的文章、日記、詩、歌詞草稿…"></textarea>
   <div class="head" style="margin:4px 0"><span id="srcCount">0 字</span><button id="srcClear">清空</button></div>
-  <label style="font-size:16px;font-weight:700;color:var(--ac)">你想要 AI 怎麼使用以上歌詞創作素材？</label><select id="srcMode"></select>
-  <label style="font-size:16px;font-weight:700;color:var(--ac)">版本數量（一次請 AI 產生幾個版本）</label><select id="srcVerN"><option value="1">1（單一版本）</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+  <label style="font-size:16px;font-weight:700;color:var(--fl)">你想要 AI 怎麼使用以上歌詞創作素材？</label><select id="srcMode"></select>
+  <label style="font-size:16px;font-weight:700;color:var(--fl)">版本數量（一次請 AI 產生幾個版本）</label><select id="srcVerN"><option value="1">1（單一版本）</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
   <div id="srcVerBox" hidden style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px">
     <b>🎭 一曲多版本</b>
     <div class="grid"><div><label>版本組合</label><select id="srcVerSet"><option>曲風探索</option><option>發行套組</option><option>短影音套組</option><option>多語言</option><option>遊戲配樂</option><option>自訂</option></select></div></div>
